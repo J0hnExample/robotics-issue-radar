@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <title>Issue explorer · Robotics Issue Radar</title>
+  <link rel="alternate" type="application/atom+xml" title="Robotics Issue Radar · Recent updates" href="feed.atom">
+  <link rel="alternate" type="application/atom+xml" title="Robotics Issue Radar · All issues" href="all.atom">
+  <!-- License for the embedded software. Upstream issue data is excluded.
+
+MIT License
+
+Copyright (c) 2026 ROS 2 Bug Index contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+  -->
+  <style>/*RADAR_CSS*/</style>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="open" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="closed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="atom" viewBox="0 0 24 24"><path d="M4 4c9 0 16 7 16 16M4 11c5 0 9 4 9 9"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="box" viewBox="0 0 24 24"><path d="M5 19h15V3H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3M5 16h15M9 7h6"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path d="M3 3h9l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1"/></symbol>
+    <symbol id="sort-icon" viewBox="0 0 24 24"><path d="M7 4v16m-4-4 4 4 4-4M12 5h9m-9 5h6m-6 5h3"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="Main">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true" class="mark">
+          <circle cx="18" cy="18" r="15.3"/><circle cx="18" cy="18" r="9"/>
+          <path d="M18 18 29 7"/><circle cx="18" cy="18" r="2" fill="currentColor"/>
+          <circle cx="29" cy="7" r="4.3" fill="#13b783" stroke="white"/>
+        </svg>
+        <span>Robotics Issue Radar</span>
+      </div>
+      <button id="about-btn" aria-haspopup="dialog" aria-controls="about">About</button>
+      <button class="primary" id="subscribe" aria-haspopup="dialog" aria-controls="feeds"><svg aria-hidden="true"><use href="#atom"/></svg><span id="feed-action">Subscribe</span></button>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div class="overview">
+        <div class="eyebrow">ROS 2 <i>/</i> Gazebo <i>/</i> Dependencies</div>
+        <h1>Issue explorer</h1>
+        <div class="stats">
+          <span id="counts"></span>
+          <span id="edition" hidden></span>
+          <button id="opt-out" aria-haspopup="dialog" aria-controls="about" hidden>Repository opt-out</button>
+          <span id="timestamp"></span>
+        </div>
+      </div>
+      <svg id="map" viewBox="0 0 480 184" aria-hidden="true" focusable="false">
+        <defs>
+          <pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="1.05" fill="#a5c9c1"/>
+          </pattern>
+          <linearGradient id="fade">
+            <stop stop-color="#000"/><stop offset=".26" stop-color="#fff"/>
+            <stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+          </linearGradient>
+          <mask id="veil"><rect width="480" height="184" fill="url(#fade)"/></mask>
+          <linearGradient id="sweep" x2="1" y2=".38">
+            <stop stop-color="#36c89e" stop-opacity=".02"/><stop offset="1" stop-color="#16c799" stop-opacity=".45"/>
+          </linearGradient>
+          <g id="point"><circle r="8" fill="#0baf7f" opacity=".14"/><circle r="3.6" fill="#009971" stroke="white" stroke-width="1.2"/></g>
+        </defs>
+        <g mask="url(#veil)">
+          <rect y="18" width="480" height="150" fill="url(#grid)"/>
+          <g id="land" stroke="#90cabe" fill="none" stroke-width=".92" opacity=".64"></g>
+        </g>
+        <g transform="translate(309 93)" stroke="#07816c" fill="none">
+          <circle r="76" stroke-opacity=".62"/><circle r="57" stroke-opacity=".45"/>
+          <circle r="38" stroke-opacity=".55"/><circle r="19" stroke-opacity=".5"/>
+          <path d="M-90 0H90M0-88V88" opacity=".38" stroke-dasharray="3 4"/>
+          <path d="M0-80v8M-80 0h8M80 0h-8M0 80v-8"/>
+          <path d="M0 0 -12-75A76 76 0 0 1 62-44Z" fill="url(#sweep)" stroke="none"/>
+          <path d="M0 0 62-44" stroke-width="1.8"/>
+          <circle r="3.6" fill="#007460"/>
+          <use href="#point" x="48" y="-34"/><use href="#point" x="-26" y="12"/>
+          <use href="#point" x="28" y="38"/><use href="#point" x="-47" y="-42"/>
+        </g>
+      </svg>
+    </div>
+
+    <section aria-label="Search and filters">
+      <label id="searchbar">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <input id="search" aria-label="Search issues" type="search" autocomplete="off" spellcheck="false"
+          placeholder="Search by title, repository, label or issue number" aria-keyshortcuts="/">
+        <kbd aria-hidden="true">/</kbd>
+      </label>
+      <div class="filters">
+        <div class="states" role="group" aria-label="Issue state">
+          <button data-state="" aria-pressed="true">All</button>
+          <button data-state="open" aria-pressed="false"><svg aria-hidden="true" class="open"><use href="#open"/></svg>Open</button>
+          <button data-state="closed" aria-pressed="false"><svg aria-hidden="true" class="closed"><use href="#closed"/></svg>Closed</button>
+        </div>
+        <label class="picker">
+          <svg aria-hidden="true"><use href="#box"/></svg>
+          <select id="repo" aria-label="Repository"><option value="">All repositories</option></select>
+          <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
+        </label>
+        <label class="picker" id="label-filter">
+          <svg aria-hidden="true"><use href="#tag"/></svg>
+          <select id="label" aria-label="Label"><option value="">All labels</option></select>
+          <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
+        </label>
+        <button id="reset" hidden>Clear filters</button>
+      </div>
+    </section>
+
+    <section id="results" aria-labelledby="matched">
+      <div class="toolbar">
+        <h2 tabindex="-1" aria-live="polite" id="matched">Loading issues…</h2>
+        <label class="picker sorting">
+          <svg aria-hidden="true"><use href="#sort-icon"/></svg>
+          <select id="sort" aria-label="Sort issues">
+            <option value="updated">Recently updated</option>
+            <option value="created">Newest first</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+          <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
+        </label>
+      </div>
+      <noscript>Enable JavaScript to search, or open an Atom feed for <a href="all.atom">all issues</a> or <a href="feed.atom">recent updates</a>.</noscript>
+      <ul id="issues" aria-label="Matching GitHub issues"></ul>
+      <div id="empty" hidden>
+        <h3>No matching issues</h3>
+        <p>Try a different search or remove a filter.</p>
+        <button class="primary" id="clear">Clear search and filters</button>
+      </div>
+      <nav id="paging" aria-label="Results pages"></nav>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <span id="source-note">Independent index of public GitHub issues</span>
+  </footer>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <button class="dismiss" aria-label="Close"><svg aria-hidden="true"><use href="#x"/></svg></button>
+    <h2 id="about-title">About the index</h2>
+    <p id="about-sources">Browse bug reports, questions and feature requests from ROS 2, Gazebo and their dependencies. Open an issue to see its current status and discussion on GitHub.</p>
+    <p>Search runs in your browser. Use <code>#</code> before an issue number for an exact match.</p>
+    <p id="about-rights">Where included, titles and labels keep their original language. A filter checks for contact details but can miss some. The MIT license covers the software only.</p>
+    <p id="suggestion" hidden><a id="suggestion-link">Suggest an improvement</a></p>
+    <section id="removal" hidden>
+      <h3>Repository opt-out</h3>
+      <p>Use the <a id="removal-link">GitHub form</a> to request removal from this page and both feeds. The request is public. Enter only <code>owner/repository</code>.</p>
+      <p>Readers may keep copies they already downloaded.</p>
+    </section>
+  </dialog>
+  <dialog id="feeds" aria-labelledby="feed-title">
+    <button class="dismiss" aria-label="Close"><svg aria-hidden="true"><use href="#x"/></svg></button>
+    <h2 id="feed-title">Subscribe via Atom</h2>
+    <p id="feed-help">Copy a URL and paste it into your feed reader. Search filters do not affect either feed.</p>
+    <div class="feed">
+      <div><a href="all.atom">All issues <svg aria-hidden="true"><use href="#out"/></svg></a>
+      <small>Every listed issue, open or closed<span id="feed-size"></span></small></div>
+      <button data-copy="all.atom" aria-label="Copy URL for all issues" hidden>Copy URL</button>
+    </div>
+    <div class="feed">
+      <div><a href="feed.atom">Recent updates <svg aria-hidden="true"><use href="#out"/></svg></a>
+      <small>Up to 100 most recently updated issues</small></div>
+      <button data-copy="feed.atom" aria-label="Copy URL for recent updates" hidden>Copy URL</button>
+    </div>
+    <p id="copy-status" role="status"></p>
+    <input id="feed-url" aria-label="Feed URL" readonly hidden>
+  </dialog>
+  <script type="application/json" id="radar-data">__RADAR_DATA__</script>
+  <script>/*RADAR_JS*/</script>
+</body>
+</html>

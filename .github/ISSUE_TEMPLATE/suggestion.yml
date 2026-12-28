@@ -1,0 +1,32 @@
+name: Suggest an improvement
+description: Tell us what you noticed and how a change would help.
+title: "[Suggestion] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Leave out personal information, credentials,
+        private links and copied issue text.
+  - type: textarea
+    id: observation
+    attributes:
+      label: What did you notice?
+      description: Describe the problem and the change you suggest.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Public source
+      description: Link to a public page, repository or issue if relevant.
+  - type: textarea
+    id: benefit
+    attributes:
+      label: Who would benefit and how?
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: How could we check that it works?
+      description: Give one step to try and the result you expect.
