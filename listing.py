@@ -37,19 +37,20 @@ def issue(repo, node):
             state, json.dumps(names, ensure_ascii=False), node["createdAt"], node["closedAt"])
 
 
-def fetch(repo, *, text=True):
+def fetch(repo, *, text=True, deadline=None):
     try:
-        return read_pages(repo, text=text)
+        return read_pages(repo, text=text, deadline=deadline)
     except InventoryChanged:
-        return read_pages(repo, text=text)
+        return read_pages(repo, text=text, deadline=deadline)
 
 
-def read_pages(repo, *, text=True):
+def read_pages(repo, *, text=True, deadline=None):
     owner, name = repo.split("/")
     rows, cursors = {}, set()
     after = counts = None
     while True:
-        view = graphql(QUERY, owner=owner, name=name, after=after, text=text)["repository"]
+        view = graphql(QUERY, owner=owner, name=name, after=after, text=text,
+                       deadline=deadline)["repository"]
         if not view or view["visibility"] != "PUBLIC" or view["nameWithOwner"] != repo:
             raise Gap("No canonical public repository")
         page = view["issues"]

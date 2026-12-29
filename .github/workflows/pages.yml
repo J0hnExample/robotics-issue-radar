@@ -17,33 +17,58 @@ concurrency:
 
 jobs:
   build:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (vars.RADAR_PAGES == 'enabled' || vars.RADAR_PAGES == 'withdraw')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       failed: ${{ steps.export.outputs.failed }}
       digest: ${{ steps.check.outputs.digest }}
-      revision: ${{ steps.check.outputs.revision }}
+      revision: ${{ steps.settings.outputs.revision }}
+      mode: ${{ steps.settings.outputs.mode }}
+      attempt: ${{ steps.settings.outputs.attempt }}
+      sources: ${{ steps.check.outputs.sources }}
+      query: ${{ steps.check.outputs.query }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          ref: main
+          ref: ${{ github.sha }}
+      - name: Read the mode for this project and revision
+        id: settings
+        run: |
+          set -euo pipefail
+          head=$(git rev-parse HEAD)
+          test "$head" = "$GITHUB_SHA"
+          test -f public/pages-mode.txt
+          test ! -L public/pages-mode.txt
+          configured=$(cat public/pages-mode.txt)
+          case "$configured" in
+            disabled) exit 0 ;;
+            "enabled $GITHUB_REPOSITORY") mode=enabled ;;
+            "withdraw $GITHUB_REPOSITORY") mode=withdraw ;;
+            *) echo "::error::Invalid Pages mode or project."; exit 1 ;;
+          esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "revision=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Run offline tests
-        if: vars.RADAR_PAGES == 'enabled'
+        if: steps.settings.outputs.mode == 'enabled'
         run: python3 -B -m unittest discover
       - name: Fetch current public data or withdraw the previous edition
+        if: steps.settings.outputs.mode != ''
         id: export
         env:
+          RADAR_REVIEW: ${{ secrets.RADAR_REVIEW }}
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ vars.RADAR_PAGES }}
+          MODE: ${{ steps.settings.outputs.mode }}
         run: |
-          set -eu
+          set -euo pipefail
           if [ "$MODE" = enabled ]; then
-            if timeout 35m python3 -B pages.py --repository "$GITHUB_REPOSITORY" "$RUNNER_TEMP/current"; then
+            if timeout 35m python3 -B pages.py --keep-verified --repository "$GITHUB_REPOSITORY" "$RUNNER_TEMP/current"; then
               echo "site=$RUNNER_TEMP/current" >> "$GITHUB_OUTPUT"
               exit 0
+            elif [ "$?" = 75 ]; then
+              echo "::error::Refresh failed. Verified hosted edition retained without upload."
+              exit 1
             fi
             echo "::error::Refresh failed. Publishing an empty edition."
             echo "failed=true" >> "$GITHUB_OUTPUT"
@@ -51,28 +76,47 @@ jobs:
           python3 -B pages.py --repository "$GITHUB_REPOSITORY" --withdraw "$RUNNER_TEMP/empty"
           echo "site=$RUNNER_TEMP/empty" >> "$GITHUB_OUTPUT"
       - name: Check the release files and current repository settings
+        if: steps.export.outputs.site != ''
         id: check
         env:
+          RADAR_REVIEW: ${{ secrets.RADAR_REVIEW }}
           GH_TOKEN: ${{ github.token }}
           FAILED: ${{ steps.export.outputs.failed }}
-          MODE: ${{ vars.RADAR_PAGES }}
+          MODE: ${{ steps.settings.outputs.mode }}
           SITE: ${{ steps.export.outputs.site }}
         run: |
-          set -eu
+          set -euo pipefail
           if [ "$FAILED" != true ] && [ "$MODE" = enabled ]; then
-            echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_issues)" = true
+            issues=$(unset RADAR_REVIEW; gh api "repos/$GITHUB_REPOSITORY" --jq .has_issues)
+            test "$issues" = true
+            python3 -B - >> "$GITHUB_OUTPUT" <<'PY'
+          import pages, retention
+          selected, _, _, _ = pages.policy(pages.POLICY)
+          print("sources=" + (",".join(selected) or "empty"))
+          print("query=" + retention.visibility_query(selected))
+          PY
+          else
+            echo "sources=empty" >> "$GITHUB_OUTPUT"
           fi
+          python3 -B - <<'PY'
+          import os
+          from pathlib import Path
+          import pages
+          withdrawn = os.environ["MODE"] == "withdraw" or os.environ["FAILED"] == "true"
+          pages.check_upload(Path(os.environ["SITE"]), withdrawn=withdrawn, repo=os.environ["GITHUB_REPOSITORY"])
+          PY
           cd "$SITE"
-          test "$(find . -mindepth 1 | wc -l)" = 3
-          echo "digest=$(sha256sum index.html feed.atom all.atom | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          digest=$(sha256sum index.html feed.atom all.atom stats.svg | sha256sum | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        if: steps.check.outputs.digest != ''
         with:
           path: ${{ steps.export.outputs.site }}
           retention-days: 1
 
   deploy:
     needs: build
+    if: needs.build.outputs.digest != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -83,28 +127,42 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Reject stale builds after an environment approval
-        if: needs.build.outputs.revision != ''
         env:
           GH_TOKEN: ${{ github.token }}
           REVISION: ${{ needs.build.outputs.revision }}
-          MODE: ${{ vars.RADAR_PAGES }}
+          MODE: ${{ needs.build.outputs.mode }}
+          ATTEMPT: ${{ needs.build.outputs.attempt }}
+          SOURCES: ${{ needs.build.outputs.sources }}
+          QUERY: ${{ needs.build.outputs.query }}
         run: |
-          set -eu
-          test "$MODE" = enabled
-          test "$REVISION" = "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          set -euo pipefail
+          test "$MODE" = enabled || test "$MODE" = withdraw
+          test "$ATTEMPT" = "$GITHUB_RUN_ATTEMPT"
+          test "$REVISION" = "$GITHUB_SHA"
+          test -n "$SOURCES"
+          if [ "$SOURCES" != empty ]; then
+            test "$MODE" = enabled
+            test -n "$QUERY"
+            public=$(gh api graphql -f query="$QUERY" --jq '[.data[] | select(.visibility == "PUBLIC") | .nameWithOwner] | sort | join(",")')
+            test "$public" = "$SOURCES"
+          fi
+          current=$(gh api "repos/$GITHUB_REPOSITORY/contents/public/pages-mode.txt?ref=main" -H "Accept: application/vnd.github.raw+json")
+          test "$current" = "$MODE $GITHUB_REPOSITORY"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          test "$REVISION" = "$latest"
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
-      - name: Verify the deployed page and both feeds
+      - name: Verify the deployed page, feeds and README statistics
         env:
           SITE: ${{ steps.deployment.outputs.page_url }}
           EXPECTED: ${{ needs.build.outputs.digest }}
         run: |
-          set -eu
+          set -euo pipefail
           for attempt in {1..13}; do
-            if ( for file in index.html feed.atom all.atom; do
+            if ( for file in index.html feed.atom all.atom stats.svg; do
                    curl -fsS --proto '=https' --max-time 90 -o "$file" "${SITE%/}/$file" || exit 1
                  done ); then
-              actual=$(sha256sum index.html feed.atom all.atom | sha256sum | cut -d' ' -f1)
+              actual=$(sha256sum index.html feed.atom all.atom stats.svg | sha256sum | cut -d' ' -f1)
               if [ "$actual" = "$EXPECTED" ]; then exit 0; fi
             fi
             sleep 55

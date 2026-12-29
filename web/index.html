@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '__RADAR_JS_HASH__'; style-src '__RADAR_CSS_HASH__'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>Issue explorer · Robotics Issue Radar</title>
   <link rel="alternate" type="application/atom+xml" title="Robotics Issue Radar · Recent updates" href="feed.atom">
   <link rel="alternate" type="application/atom+xml" title="Robotics Issue Radar · All issues" href="all.atom">
@@ -44,6 +45,7 @@ SOFTWARE.
     <symbol id="atom" viewBox="0 0 24 24"><path d="M4 4c9 0 16 7 16 16M4 11c5 0 9 4 9 9"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/></symbol>
     <symbol id="box" viewBox="0 0 24 24"><path d="M5 19h15V3H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3M5 16h15M9 7h6"/></symbol>
     <symbol id="tag" viewBox="0 0 24 24"><path d="M3 3h9l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 14l4-4M7 10l-2 2a5 5 0 0 0 7 7l2-2M10 7l2-2a5 5 0 0 1 7 7l-2 2"/></symbol>
     <symbol id="sort-icon" viewBox="0 0 24 24"><path d="M7 4v16m-4-4 4 4 4-4M12 5h9m-9 5h6m-6 5h3"/></symbol>
   </svg>
   <header>
@@ -56,8 +58,8 @@ SOFTWARE.
         </svg>
         <span>Robotics Issue Radar</span>
       </div>
-      <button id="about-btn" aria-haspopup="dialog" aria-controls="about">About</button>
-      <button class="primary" id="subscribe" aria-haspopup="dialog" aria-controls="feeds"><svg aria-hidden="true"><use href="#atom"/></svg><span id="feed-action">Subscribe</span></button>
+      <button id="about-btn" disabled aria-haspopup="dialog" aria-controls="about">About</button>
+      <button class="primary" id="subscribe" disabled aria-haspopup="dialog" aria-controls="feeds"><svg aria-hidden="true"><use href="#atom"/></svg><span id="feed-action">Subscribe</span></button>
     </nav>
   </header>
   <main class="wrap">
@@ -104,30 +106,54 @@ SOFTWARE.
       </svg>
     </div>
 
-    <section aria-label="Search and filters">
-      <label id="searchbar">
+    <noscript>
+      <section id="no-script" aria-labelledby="open-title">
+        <h2 id="open-title">Open the explorer in a browser</h2>
+        <p>Search needs JavaScript, which is off in this view.</p>
+        <p>If you're previewing a file, download it first. Extract any ZIP file,
+          then open the HTML file in a browser with JavaScript enabled.</p>
+        <p>You can also open the Atom feeds for <a href="all.atom">all issues</a>
+          or <a href="feed.atom">recent updates</a>.</p>
+      </section>
+    </noscript>
+    <section id="filters" aria-label="Search and filters">
+      <div id="searchbar">
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
         <input id="search" aria-label="Search issues" type="search" autocomplete="off" spellcheck="false"
-          placeholder="Search by title, repository, label or issue number" aria-keyshortcuts="/">
+          placeholder="Search by title, repository, label or issue number" aria-keyshortcuts="/" aria-describedby="search-hint">
         <kbd aria-hidden="true">/</kbd>
-      </label>
+      </div>
+      <p id="search-hint">Try #184 for an issue or a title reference, or -CI to exclude the word CI.</p>
+      <p id="restore-note" role="status" hidden></p>
       <div class="filters">
         <div class="states" role="group" aria-label="Issue state">
-          <button data-state="" aria-pressed="true">All</button>
-          <button data-state="open" aria-pressed="false"><svg aria-hidden="true" class="open"><use href="#open"/></svg>Open</button>
-          <button data-state="closed" aria-pressed="false"><svg aria-hidden="true" class="closed"><use href="#closed"/></svg>Closed</button>
+          <button data-state="" disabled aria-pressed="true">All</button>
+          <button data-state="open" disabled aria-pressed="false"><svg aria-hidden="true" class="open"><use href="#open"/></svg>Open</button>
+          <button data-state="closed" disabled aria-pressed="false"><svg aria-hidden="true" class="closed"><use href="#closed"/></svg>Closed</button>
         </div>
-        <label class="picker">
+        <div class="picker" id="repo-filter">
           <svg aria-hidden="true"><use href="#box"/></svg>
-          <select id="repo" aria-label="Repository"><option value="">All repositories</option></select>
+          <button id="repo" disabled aria-haspopup="dialog" aria-controls="repositories">Any repository</button>
           <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
-        </label>
-        <label class="picker" id="label-filter">
+        </div>
+        <div class="picker" id="label-filter" hidden>
           <svg aria-hidden="true"><use href="#tag"/></svg>
-          <select id="label" aria-label="Label"><option value="">All labels</option></select>
+          <button id="label" disabled aria-haspopup="dialog" aria-controls="labels">All labels</button>
           <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
-        </label>
-        <button id="reset" hidden>Clear filters</button>
+        </div>
+        <div id="filter-actions" hidden>
+          <button id="reset">Clear filters</button>
+          <button id="share" hidden disabled aria-haspopup="dialog" aria-controls="sharing">
+            <svg aria-hidden="true"><use href="#link"/></svg>Share search
+          </button>
+        </div>
+      </div>
+      <div id="scope" hidden>
+        <div class="states" role="group" aria-label="Repository scope">
+          <button id="robotics" disabled aria-pressed="true">Robotics focus</button>
+          <button id="include-all" disabled aria-pressed="false">All repositories</button>
+        </div>
+        <span id="scope-note"></span>
       </div>
     </section>
 
@@ -136,7 +162,7 @@ SOFTWARE.
         <h2 tabindex="-1" aria-live="polite" id="matched">Loading issues…</h2>
         <label class="picker sorting">
           <svg aria-hidden="true"><use href="#sort-icon"/></svg>
-          <select id="sort" aria-label="Sort issues">
+          <select id="sort" disabled aria-label="Sort issues" autocomplete="off">
             <option value="updated">Recently updated</option>
             <option value="created">Newest first</option>
             <option value="oldest">Oldest first</option>
@@ -144,8 +170,7 @@ SOFTWARE.
           <svg class="chevron" aria-hidden="true"><use href="#down"/></svg>
         </label>
       </div>
-      <noscript>Enable JavaScript to search, or open an Atom feed for <a href="all.atom">all issues</a> or <a href="feed.atom">recent updates</a>.</noscript>
-      <ul id="issues" aria-label="Matching GitHub issues"></ul>
+      <ul id="issues" aria-label="Matching GitHub issues" aria-busy="true"></ul>
       <div id="empty" hidden>
         <h3>No matching issues</h3>
         <p>Try a different search or remove a filter.</p>
@@ -157,23 +182,74 @@ SOFTWARE.
 
   <footer class="wrap">
     <span id="source-note">Independent index of public GitHub issues</span>
-    <a id="opt-in" rel="noreferrer" hidden>Request inclusion</a>
-    <a id="opt-out" rel="noreferrer" hidden>Private opt-out &amp; security</a>
+    <span id="repository-actions" hidden>
+      <a id="opt-in" rel="noreferrer">Public repository opt-in</a>
+      <a id="opt-out" rel="noreferrer" hidden>Private opt-out &amp; security</a>
+      <span id="opt-out-unavailable">Private form unavailable. Keep opt-outs and security reports out of public issues.</span>
+    </span>
+    <a id="source-link" hidden target="_blank" rel="noopener noreferrer"
+       aria-label="Source on GitHub (opens in a new tab)">Source on GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
   </footer>
 
   <dialog id="about" aria-labelledby="about-title">
     <button class="dismiss" aria-label="Close"><svg aria-hidden="true"><use href="#x"/></svg></button>
     <h2 id="about-title">About the index</h2>
     <p id="about-sources">Browse bug reports, questions and feature requests from ROS 2, Gazebo and their dependencies. Open an issue to see its current status and discussion on GitHub.</p>
-    <p>Search runs in your browser. Use <code>#</code> before an issue number for an exact match.</p>
-    <p id="about-rights">Where included, titles and labels keep their original language. A filter checks for contact details but can miss some. The MIT license covers the software only.</p>
     <section id="requests" hidden>
       <h3>Repository requests</h3>
-      <p><a id="inclusion-link" rel="noreferrer">Request inclusion</a> for a public repository.</p>
-      <p><a id="suggestion-link" rel="noreferrer">Suggest an improvement</a></p>
-      <p><a id="removal-link" rel="noreferrer" hidden>Private opt-out or security report</a>
-        Never post a removal request or security report publicly.</p>
+      <p><a id="inclusion-link" rel="noreferrer">Request inclusion</a> in a public GitHub issue. A maintainer reviews each request.</p>
+      <h3>Opt-out &amp; security reports</h3>
+      <p><a id="removal-link" rel="noreferrer" hidden>🔒 Private opt-out or security report</a><strong id="no-contact">Private form unavailable.</strong> Never post a removal request or security report publicly.</p>
+      <p>To leave the explorer and both feeds, choose <strong>Repository opt-out</strong> and enter only <code>owner/repository</code>. No reason needed. Older copies and changes to the source lists may reveal which projects left.</p>
+      <p id="report-privacy" hidden>GitHub links private reports to your account. Authorized reviewers and invited collaborators can see them. We keep opt-outs private.</p>
     </section>
+    <h3>Search</h3>
+    <p><span id="search-examples">Use <code>#184 #185</code> to find either number or a reference in a title.</span>
+      Other words must all match. <code>-CI</code> excludes a whole word.
+      Type <code>\-CI</code> for a literal minus.</p>
+    <p>Search runs in your browser. Search terms appear in links and browser history.</p>
+    <div id="about-rights">
+      <h3>Data and license</h3>
+      <p id="about-language">Titles and labels appear in their original language.</p>
+      <p id="about-screening">We filter out entries that appear to contain contact details. The filter can miss some.</p>
+      <p>The MIT license covers the software only.</p>
+    </div>
+    <p id="suggestion" hidden><a id="suggestion-link" rel="noreferrer">Suggest an improvement</a></p>
+  </dialog>
+  <dialog id="sharing" aria-labelledby="share-title">
+    <button class="dismiss" aria-label="Close"><svg aria-hidden="true"><use href="#x"/></svg></button>
+    <h2 id="share-title">Share search</h2>
+    <p id="share-help">Shared links and browser history include your search and filters.</p>
+    <input id="share-url" aria-label="Search link" readonly>
+    <button class="primary" id="copy-search">Copy link</button>
+    <p id="share-status" role="status"></p>
+  </dialog>
+  <dialog id="repositories" aria-labelledby="repo-title">
+    <button class="dismiss" aria-label="Close"><svg aria-hidden="true"><use href="#x"/></svg></button>
+    <h2 id="repo-title">Filter by repository</h2>
+    <input id="repo-search" role="combobox" aria-label="Find a repository" placeholder="Owner or repository"
+      aria-controls="repo-list" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+    <div class="picker-actions">
+      <span id="repo-count" role="status"></span>
+      <button id="all-repos">Any repository</button>
+    </div>
+    <ul class="options" id="repo-list" role="listbox" aria-label="Matching repositories"></ul>
+  </dialog>
+  <dialog id="labels" aria-labelledby="labels-title">
+    <button class="dismiss" aria-label="Close"><svg aria-hidden="true"><use href="#x"/></svg></button>
+    <h2 id="labels-title">Filter by label</h2>
+    <input id="label-search" role="combobox" aria-label="Find a label" placeholder="Find a label"
+      aria-controls="label-list" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+    <div class="picker-actions">
+      <span id="label-count" role="status"></span>
+      <button id="all-labels">All labels</button>
+    </div>
+    <ul class="options" id="label-list" role="listbox" aria-label="Matching labels"></ul>
+    <div class="picker-actions multi-actions">
+      <button id="multiple" aria-pressed="false">Select multiple</button>
+      <button id="apply-labels" class="primary" hidden>Apply</button>
+    </div>
+    <p id="label-mode" hidden>Matches any selected label. Each issue appears once.</p>
   </dialog>
   <dialog id="feeds" aria-labelledby="feed-title">
     <button class="dismiss" aria-label="Close"><svg aria-hidden="true"><use href="#x"/></svg></button>
@@ -192,7 +268,8 @@ SOFTWARE.
     <p id="copy-status" role="status"></p>
     <input id="feed-url" aria-label="Feed URL" readonly hidden>
   </dialog>
-  <script type="application/json" id="radar-data">__RADAR_DATA__</script>
+  <script type="application/json" id="radar-start">__RADAR_START__</script>
   <script>/*RADAR_JS*/</script>
+  __RADAR_DATA__
 </body>
 </html>
