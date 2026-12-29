@@ -4,7 +4,33 @@ import unittest
 from privacy import sensitive
 
 
+# Technical text, current withholding decision, fictional contact control.
+# Some technical strings are ambiguous. A positive here records an omission.
+PAIRS = (
+    ("@dataclass", True, "@demo-user"),
+    ("@pytest.mark", True, "@demo-user.test"),
+    ("@override", True, "＠demo-user"),
+    ("pkg@1.2.3", True, "pkg@example.invalid"),
+    ("topic name: /cmd_vel", True, "name: Example Person"),
+    ("node name=foo", True, "user name=demo"),
+    ("timeout 1000000", True, "call 555-0101"),
+    ("timestamp 1700000000", True, "call 2025550101"),
+    ("error code 12345678", True, "call +1 202 555 0101"),
+    ("tag v1.23.4567", False, "202.555.0101"),
+    ("2026-12-28", False, "202-555-0101"),
+    ("#12345678", False, "phone: 5550101"),
+    ("build1234567", False, "mobile=5550101"),
+    ("timeout 1000000ms", False, "tel:5550101"),
+)
+
+
 class PrivacyTest(unittest.TestCase):
+    def test_paired_technical_and_contact_examples(self):
+        for technical, blocked, contact in PAIRS:
+            with self.subTest(technical=technical):
+                self.assertEqual(sensitive(technical), blocked)
+                self.assertTrue(sensitive(contact))
+
     def test_withhold(self):
         for text in (
             "Ping demo@example.invalid", "mailto:demo%40example.invalid",

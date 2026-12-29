@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="414" height="96" viewBox="0 0 414 96"
+     font-family="system-ui, sans-serif" fill="#d2e8e7" role="img" aria-labelledby="summary">
+  <title id="summary">Live issue counts unavailable. Preview the counts locally.</title>
+  <rect width="414" height="96" rx="14" fill="#112c36"/>
+  <circle cx="34" cy="33" r="13" fill="none" stroke="#77f4cf" stroke-width="3"/>
+  <circle cx="34" cy="33" r="4" fill="#77f4cf"/>
+  <text x="60" y="41" fill="#77f4cf" font-size="25" font-weight="700">Issue counts</text>
+  <text x="20" y="76" font-size="18">Local preview · No hosted edition yet</text>
+</svg>
