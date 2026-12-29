@@ -71,7 +71,9 @@ class PagesTest(unittest.TestCase):
         self.assertTrue(data["linksOnly"])
         self.assertFalse(data["demo"])
         self.assertEqual(data["fullFeedBytes"], len(files["all.atom"]))
-        self.assertEqual(data["removalUrl"], "https://github.com/team/issues/issues/new?template=opt-out.yml")
+        self.assertEqual(data["projectUrl"], "https://github.com/team/issues")
+        self.assertNotIn(b"template=opt-out", files["index.html"])
+        self.assertIn(b"template=opt-in.yml", files["index.html"])
         self.assertEqual(set(data["issues"][0]), {"repo", "number", "title", "state", "labels",
                                                   "created", "updated", "closed", "url"})
         self.assertEqual(data["issues"][0]["title"], "org/one #1")

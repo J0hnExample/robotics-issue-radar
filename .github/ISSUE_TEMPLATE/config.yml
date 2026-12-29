@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Private opt-out or security report
+    url: https://github.com/J0hnExample/robotics-issue-radar/security/advisories/new
+    about: Request repository removal or report a vulnerability privately on GitHub.

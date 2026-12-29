@@ -6,7 +6,14 @@ open the discussion on GitHub.
 
 [Repositories](public/repositories.txt) · [Subscribe](#subscribe) · [Run locally](#quick-start)
 
-![Issue explorer with title search, repository and label filters, and the opt-out link](docs/explorer.png)
+[Request inclusion](https://github.com/J0hnExample/robotics-issue-radar/issues/new?template=opt-in.yml) for a public repository.
+A maintainer reviews each request.
+
+[Suggest an improvement](https://github.com/J0hnExample/robotics-issue-radar/issues/new?template=suggestion.yml) with an example.
+
+[🔒 Private opt-out or security report](https://github.com/J0hnExample/robotics-issue-radar/security/advisories/new)
+requires private reporting to be enabled. Never request removal in an issue.
+[Who can see it?](SECURITY.md)
 
 ## Find an issue
 
@@ -36,17 +43,6 @@ Both feeds use the same titles and labels as the site. The default Pages
 schedule refreshes them daily. Search filters only affect the browser.
 Each issue keeps its ID when its status changes. The full feed is large. Some readers limit how many entries
 they download or keep.
-
-## Opt out or suggest a change
-
-[Request removal](https://github.com/J0hnExample/robotics-issue-radar/issues/new?template=opt-out.yml)
-to exclude a repository from the site and both feeds. Requests are public
-when the project is public.
-Enter only `owner/repository`. A maintainer applies the exclusion and
-checks the next build. Readers may keep copies they already downloaded.
-
-[Suggest an improvement](https://github.com/J0hnExample/robotics-issue-radar/issues/new?template=suggestion.yml)
-with an example, who it would help and how to check the result.
 
 ## Quick start
 

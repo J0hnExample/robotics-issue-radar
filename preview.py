@@ -16,10 +16,10 @@ FILES = {"feed.atom", "all.atom", "index.html"}
 FIELDS = "repo number title url state labels created updated closed".split()
 
 
-def page(issues, updated, demo, *, removal=None, full_size=None, links_only=False):
+def page(issues, updated, demo, *, project=None, full_size=None, links_only=False):
     html = (WEB / "index.html").read_text(encoding="utf-8")
     data = json.dumps(dict(updated=updated, demo=demo, issues=issues,
-                           removalUrl=removal, fullFeedBytes=full_size, linksOnly=links_only),
+                           projectUrl=project, fullFeedBytes=full_size, linksOnly=links_only),
                       ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     # Titles may contain a closing script tag. No untrusted markup enters the DOM.
     data = data.replace("&", r"\u0026").replace("<", r"\u003c").replace(">", r"\u003e")
@@ -34,7 +34,7 @@ def page(issues, updated, demo, *, removal=None, full_size=None, links_only=Fals
 
 
 def render_files(rows, synced, full_id, short_id, excluded, *, demo=False, home=None,
-                 removal=None, links_only=False):
+                 project=None, links_only=False):
     """Use one screened stream for the page, the complete feed and the latest 100."""
     issues, recent = [], []
     full, short = io.BytesIO(), io.BytesIO()
@@ -54,7 +54,7 @@ def render_files(rows, synced, full_id, short_id, excluded, *, demo=False, home=
                                     self_url=home and home + "all.atom", home=home)
     count, _ = write_feed(short, recent, short_id.urn, synced, demo=demo, edition="recent",
                           self_url=home and home + "feed.atom", home=home)
-    html = page(issues, synced, demo, removal=removal, full_size=full.tell(), links_only=links_only)
+    html = page(issues, synced, demo, project=project, full_size=full.tell(), links_only=links_only)
     files = {"all.atom": full.getvalue(), "feed.atom": short.getvalue(), "index.html": html}
     return files, dict(entries=included, recent=count, filtered=withheld,
                        repositories=len({r["repo"] for r in issues}))

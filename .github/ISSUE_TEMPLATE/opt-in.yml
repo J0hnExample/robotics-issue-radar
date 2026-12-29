@@ -1,0 +1,28 @@
+name: Repository opt-in
+description: Ask a maintainer to review a public robotics repository for inclusion.
+title: "[Opt-in] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never post a removal request or security report here.
+        Choose “Private opt-out or security report” in the issue chooser.
+
+        This request is public. Leave out private links, copied issue text,
+        contact details and other personal information.
+
+        A maintainer reviews each request. Approved repositories may appear
+        in the explorer and both Atom feeds. Submitting a request does
+        not add a repository or cancel an opt-out.
+  - type: input
+    id: repository
+    attributes:
+      label: Public repository
+      placeholder: owner/repository
+    validations:
+      required: true
+  - type: input
+    id: robotics
+    attributes:
+      label: Robotics use
+      description: Optionally describe in one sentence how the project is used in robotics.

@@ -86,17 +86,17 @@
     $("about-title").textContent = "About the demo";
     $("about-sources").textContent = "These examples are fictional. They have no GitHub discussions.";
     $("about-rights").hidden = true;
-  } else if (isPublic && typeof data.removalUrl === "string" &&
-      /^https:\/\/github\.com\/[a-zA-Z0-9-]+\/(?!\.{1,2}\/)[\w.-]+\/issues\/new\?template=opt-out\.yml$/.test(data.removalUrl)) {
-    $("removal").hidden = false;
-    $("removal-link").href = data.removalUrl;
-    $("suggestion").hidden = false;
-    $("suggestion-link").href = data.removalUrl.replace(/opt-out\.yml$/, "suggestion.yml");
-    $("opt-out").hidden = false;
-    $("opt-out").onclick = () => {
-      $("about").showModal();
-      $("removal-link").focus();
-    };
+  } else if (isPublic && typeof data.projectUrl === "string" &&
+      /^https:\/\/github\.com\/[a-zA-Z0-9][a-zA-Z0-9-]*\/(?!\.{1,2}$)[\w.-]+$/.test(data.projectUrl)) {
+    const project = data.projectUrl;
+    $("requests").hidden = false;
+    $("opt-in").hidden = false;
+    $("opt-in").href = $("inclusion-link").href = project + "/issues/new?template=opt-in.yml";
+    $("suggestion-link").href = project + "/issues/new?template=suggestion.yml";
+    if (project === "https://github.com/J0hnExample/robotics-issue-radar") {
+      $("opt-out").hidden = $("removal-link").hidden = false;
+      $("opt-out").href = $("removal-link").href = project + "/security/advisories/new";
+    }
   }
   const compact = window.matchMedia("(max-width: 550px)");
   function hint() {
