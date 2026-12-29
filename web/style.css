@@ -32,8 +32,8 @@ header nav { min-height:72px; gap:26px }
 h1 { font-weight:720; font-size:clamp(38px,4.7vw,54px); line-height:1.13; letter-spacing:-.053em; margin:7px 0 13px }
 .stats { gap:6px 15px; flex-wrap:wrap; font-size:14px; color:var(--muted) }
 .stats strong { font-weight:650; color:var(--ink) }
-#opt-out { min-height:28px; color:var(--teal); font-size:inherit; text-decoration:underline; text-underline-offset:3px }
-#opt-out:hover { color:#005744 }
+footer a { min-height:28px; color:var(--teal); font-size:inherit; text-decoration:underline; text-underline-offset:3px }
+footer a:hover { color:#005744 }
 #timestamp { border-left:1px solid #c0d0cf; padding-left:15px }
 #edition { background:#e2eeeb; color:#385e58; border-radius:5px; font-size:12px; font-weight:600; padding:3px 8px; white-space:nowrap }
 #map { position:absolute; z-index:-1; right:0; top:50%; transform:translateY(-50%); height:100%; width:min(42%,480px) }
@@ -97,7 +97,7 @@ h2 { font-size:18px; font-weight:680; letter-spacing:-.45px }
 #paging button:hover:not(:disabled) { background:white }
 #paging [aria-current] { color:var(--teal); background:var(--mint) }
 #paging span { padding:0 4px }
-footer { border-top:1px solid var(--rule); color:var(--muted); font-size:13px; padding:22px 0 32px }
+footer { flex-wrap:wrap; border-top:1px solid var(--rule); color:var(--muted); font-size:13px; padding:22px 0 32px }
 dialog { width:min(480px,91vw); padding:28px; border:0; border-radius:16px; color:var(--ink); box-shadow:0 16px 70px #00302d30 }
 dialog::backdrop { background:#0a232e77 }
 dialog h2 { font-size:24px; padding-right:30px }

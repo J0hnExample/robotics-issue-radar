@@ -37,11 +37,11 @@ def site(repo):
         raise Gap("Expected a GitHub project in owner/repository format")
     owner, project = repo.split("/")
     return (f"https://{owner.lower()}.github.io/{project}/",
-            f"https://github.com/{repo}/issues/new?template=opt-out.yml")
+            f"https://github.com/{repo}")
 
 
 def build(repo, *, withdraw=False, folder=POLICY):
-    home, removal = site(repo)
+    home, project = site(repo)
     selected, titles, excluded = ([], set(), set()) if withdraw else policy(folder)
     rows, seen = [], set()
     for name in selected:
@@ -65,7 +65,7 @@ def build(repo, *, withdraw=False, folder=POLICY):
     updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
     files, stats = render_files(rows, updated, uuid5(NAMESPACE_URL, home + "all.atom"),
                                 uuid5(NAMESPACE_URL, home + "feed.atom"), excluded,
-                                home=home, removal=removal, links_only=not titles)
+                                home=home, project=project, links_only=not titles)
     if not withdraw and policy(folder) != (selected, titles, excluded):
         raise Gap("Source policy changed during the build")
     return files, dict(stats, withdrawn=withdraw, sources=len(selected), with_titles=len(titles))

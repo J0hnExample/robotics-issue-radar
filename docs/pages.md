@@ -58,8 +58,9 @@ fictional reports in an empty directory. Keep that demo off the public site.
 3. Set the Actions repository variable `RADAR_PAGES` to `enabled`. Run
    **Publish issue index** on `main`. No personal token is needed in Actions.
 4. Check the deployed page and both feeds in a browser and an Atom reader.
-   Confirm that the opt-out and suggestion forms open in the correct
-   repository. Verify the count, first and last links, and the next refresh.
+   Verify inclusion and suggestion in the default branch's issue chooser.
+   Keep removal out of issues. Check the [private form](../SECURITY.md)
+   separately before enabling Pages. Verify counts, links and the next refresh.
 
 The workflow runs daily at 05:37 UTC and after changes to `public/` on
 `main`. Without the variable it skips deployment. The full feed lists
@@ -70,13 +71,12 @@ not a log of every change between builds.
 
 ## Handle an opt-out
 
-1. Review the [public request](../.github/ISSUE_TEMPLATE/opt-out.yml).
-   Only the repository name is needed. Add it to `public/exclusions.txt`.
-2. Commit the change to `main`. Watch the workflow and check the hosted
-   page and both feeds for the excluded repository. Leave the exclusion
-   in place for later builds. Repeat the check on any other sites you operate.
-3. Withdraw any other copies under your control. Subscribers can retain
-   older downloads. The Pages artifact has a one-day retention period.
+1. Handle the [private request](../SECURITY.md) in confidence. Keep the
+   request and excluded names out of issues, Git, logs and artifacts.
+2. Pause collection and publication until private exclusions are enforced.
+   The original public list alone cannot protect a confidential request.
+3. Check removal from the explorer and both feeds before resuming.
+   Subscribers can retain older downloads.
 
 For urgent withdrawal, set `RADAR_PAGES` to `withdraw` and run the
 workflow. It publishes an empty site and empty feeds with the same IDs.

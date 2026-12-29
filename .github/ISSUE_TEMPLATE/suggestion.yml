@@ -5,12 +5,15 @@ body:
   - type: markdown
     attributes:
       value: |
+        Never post a removal request or security report here.
+        Choose “Private opt-out or security report” in the issue chooser.
+
         This issue is public. Leave out personal information, credentials,
         private links and copied issue text.
   - type: textarea
     id: observation
     attributes:
-      label: What did you notice?
+      label: Problem or idea
       description: Describe the problem and the change you suggest.
     validations:
       required: true
@@ -22,11 +25,11 @@ body:
   - type: textarea
     id: benefit
     attributes:
-      label: Who would benefit and how?
+      label: Expected benefit
     validations:
       required: true
   - type: textarea
     id: check
     attributes:
-      label: How could we check that it works?
+      label: Verification step
       description: Give one step to try and the result you expect.
