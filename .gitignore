@@ -1,6 +1,9 @@
 # Local credentials and environment settings
 .env
 .env.*
+.venv/
+/review.json
+/radar-review.json
 
 # Local indexes, journals and write-ahead logs
 *.db
@@ -12,7 +15,10 @@
 
 # Local build outputs and interpreter caches
 *.atom
+*.pyc
+.pytest_cache/
 __pycache__/
 preview/
 _site/
+/site/
 dist/
