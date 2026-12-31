@@ -1,5 +1,9 @@
 # Robotics Issue Radar
 
+[![Open issues, indexed and closed totals, represented repositories and UTC edition time](https://j0hnexample.github.io/robotics-issue-radar/stats.svg)](https://j0hnexample.github.io/robotics-issue-radar/)
+
+[Open the issue explorer](https://j0hnexample.github.io/robotics-issue-radar/)
+
 Search issues across ROS 2, Gazebo and related GitHub projects.
 
 **[Request inclusion](https://github.com/J0hnExample/robotics-issue-radar/issues/new?template=opt-in.yml)** for a public repository. A maintainer reviews each request.
@@ -18,6 +22,8 @@ number or a title reference. Add `-CI` to skip the word CI and keep SciPy.
 [Search and filters](docs/commands.md#find-an-issue) · [Repositories](public/repositories.txt)
 
 ## Subscribe
+
+[All issues](https://j0hnexample.github.io/robotics-issue-radar/all.atom) · [Recent updates](https://j0hnexample.github.io/robotics-issue-radar/feed.atom)
 
 **Subscribe** offers all issues or the latest 100 updates. Both Atom feeds
 cover the full index regardless of your filters. [Feed details](docs/commands.md#read-the-feeds)
