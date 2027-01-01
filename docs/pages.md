@@ -15,7 +15,7 @@ one GitHub repository in the form `owner/repository`.
 | [with-titles.txt](../public/with-titles.txt) | Request titles and labels only for the listed, selected repositories. |
 
 The current configuration includes original titles and labels from all
-47 repositories. An exclusion overrides both lists. Each entry links to
+46 repositories. An exclusion overrides both lists. Each entry links to
 its source. The [filter](../privacy.py) drops the entire entry from the
 page and both feeds if a title or label looks like contact information.
 It can miss personal data and can also flag technical terms.
