@@ -35,7 +35,11 @@ class Retryable(Gap):
     delay = 10
 
 
-class Deferred(Gap):
+class GlobalFailure(Gap):
+    """The remaining sources cannot be checked safely in this run."""
+
+
+class Deferred(GlobalFailure):
     """Do not make another API call until the server permits one."""
 
     def __init__(self, message, delay):
@@ -46,7 +50,7 @@ class Deferred(Gap):
 def remaining(deadline):
     seconds = deadline - time.monotonic() if deadline is not None else 120
     if seconds <= 0:
-        raise Gap("Refresh time budget exhausted")
+        raise GlobalFailure("Refresh time budget exhausted")
     return seconds
 
 
@@ -94,6 +98,8 @@ def run(args, data, deadline=None):
     match = re.search(rb"HTTP(?:/[0-9.]+)? (\d{3})\b", head or message, re.I)
     code = int(match[1]) if match else None
     deferred = "retry-after" in headers or headers.get("x-ratelimit-remaining") == "0"
+    if code == 401:
+        raise GlobalFailure("GitHub authentication failed")
     if (code == 429 or b"rate limit" in message or b"rate_limited" in message
             or (code == 200 and failure and deferred)
             or (code == 403 and deferred)):

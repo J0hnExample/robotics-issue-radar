@@ -29,7 +29,8 @@ def response(query, *, owner, name, after, text, deadline=None):
             node.update(title=f"Title from {repo}" if i > 1 else "contact @private",
                         labels=dict(nodes=[dict(name="bug")], totalCount=1))
         nodes.append(node)
-    return dict(repository=dict(nameWithOwner=repo, visibility="PUBLIC", all=dict(totalCount=len(nodes)),
+    return dict(repository=dict(nameWithOwner=repo, visibility="PUBLIC", hasIssuesEnabled=True,
+                                isDisabled=False, all=dict(totalCount=len(nodes)),
                                 issues=dict(nodes=nodes, totalCount=len(nodes), pageInfo=dict(hasNextPage=False))))
 
 
@@ -163,16 +164,24 @@ class PagesTest(unittest.TestCase):
             now = datetime(2026, 4, day, 3, 4, 5, tzinfo=timezone.utc)
             with patch("pages.datetime") as clock:
                 clock.now.return_value = now
-                files, stats = self.build()
+                if day == 4:
+                    with self.assertRaisesRegex(Gap, "No approved source"):
+                        self.build()
+                    files, stats = self.build(withdraw=True)
+                else:
+                    files, stats = self.build()
             self.assertEqual(set(files), {"index.html", "all.atom", "feed.atom", "stats.svg"})
             self.assertEqual(stats["filtered"], 103 if day < 4 else 0)
             self.assertEqual(stats["sources"], 3 if day < 4 else 0)
             data, full, recent = parse(files)
             svg = ET.fromstring(files["stats.svg"])
             texts = [node.text.strip() for node in svg.findall(".//{*}text")]
-            self.assertEqual([int(t.replace(",", "")) for t in texts[:4]], list(expected))
-            self.assertEqual(texts[4:7], ["Indexed", "Closed", "Repositories"])
-            self.assertEqual(texts[-1], now.strftime("Updated %Y-%m-%d %H:%M:%S UTC"))
+            if day == 4:
+                self.assertIn(b"Issue counts unavailable", files["stats.svg"])
+            else:
+                self.assertEqual([int(t.replace(",", "")) for t in texts[:4]], list(expected))
+                self.assertEqual(texts[4:7], ["Indexed", "Closed", "Repositories"])
+                self.assertEqual(texts[-1], now.strftime("Updated %Y-%m-%d %H:%M:%S UTC"))
             self.assertEqual(data["updated"], now.isoformat())
             self.assertEqual(full.findtext("{*}updated"), data["updated"])
             self.assertNotIn("org/", "".join(svg.itertext()))
@@ -208,11 +217,12 @@ class PagesTest(unittest.TestCase):
             self.assertEqual(doc.findall("{*}entry"), [])
             self.assertEqual(doc.findtext("{*}id"), ET.fromstring(files[name]).findtext("{*}id"))
 
-    def test_no_partial_results_on_failure_or_policy_change(self):
+    def test_drop_failed_source_but_abort_on_policy_change(self):
         self.api.side_effect = [response(None, owner="org", name="one", after=None, text=False),
                                 dict(repository=None)]
-        with self.assertRaises(Gap):
-            self.build()
+        files, stats = self.build()
+        self.assertEqual((stats["sources"], stats["omitted"]), (1, 1))
+        self.assertTrue(all(b"org/two" not in body for body in files.values()))
 
         def during_fetch(*args, **kwargs):
             self.exclude("org/two\n")

@@ -152,15 +152,19 @@ accounts, comments, reviews, pull requests or attachments are included.
 
 For a complete comparison use `all.atom`. Match entries by ID and compare
 their fields, including labels. A snapshot can miss changes between
-builds. An absent entry may reflect filtering, withdrawal or an opt-out.
+builds. An absent entry may reflect filtering, a source outage,
+withdrawal or an opt-out.
 Check the original source before drawing conclusions about its status.
 
 ## Errors and withdrawal
 
 A nonzero exit means the build is unsuitable for distribution. Check the
 source names, visibility, GitHub CLI access and API quota. If counts change
-during pagination the importer retries the source once. Incomplete results
-or a changed source policy fail the build. Do not serve partial output.
+during pagination the importer retries the source once. If a repository
+cannot be verified, the exporter discards every page from that repository.
+Check the `sources` and `omitted` counts for reduced coverage. Each refresh
+tries the approved list again. A changed policy, exhausted global quota
+or no verified sources stops the build.
 
 To prepare an empty edition without network access, keep the same project
 name and use a new directory.

@@ -38,7 +38,6 @@ ros-controls/ros2_controllers
 ros2/rclcpp
 ros-controls/ros2_control
 dartsim/dart
-bulletphysics/bullet3
 gazebosim/gz-sim
 eProsima/Fast-DDS
 OpenMathLib/OpenBLAS

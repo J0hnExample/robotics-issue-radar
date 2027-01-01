@@ -89,21 +89,16 @@ jobs:
           if [ "$FAILED" != true ] && [ "$MODE" = enabled ]; then
             issues=$(unset RADAR_REVIEW; gh api "repos/$GITHUB_REPOSITORY" --jq .has_issues)
             test "$issues" = true
-            python3 -B - >> "$GITHUB_OUTPUT" <<'PY'
-          import pages, retention
-          selected, _, _, _ = pages.policy(pages.POLICY)
-          print("sources=" + (",".join(selected) or "empty"))
-          print("query=" + retention.visibility_query(selected))
-          PY
-          else
-            echo "sources=empty" >> "$GITHUB_OUTPUT"
           fi
-          python3 -B - <<'PY'
+          python3 -B - >> "$GITHUB_OUTPUT" <<'PY'
           import os
           from pathlib import Path
-          import pages
+          import pages, retention
           withdrawn = os.environ["MODE"] == "withdraw" or os.environ["FAILED"] == "true"
-          pages.check_upload(Path(os.environ["SITE"]), withdrawn=withdrawn, repo=os.environ["GITHUB_REPOSITORY"])
+          selected = pages.check_upload(Path(os.environ["SITE"]), withdrawn=withdrawn,
+                                        repo=os.environ["GITHUB_REPOSITORY"])
+          print("sources=" + (",".join(selected) if not withdrawn else "empty"))
+          print("query=" + retention.visibility_query(selected))
           PY
           cd "$SITE"
           digest=$(sha256sum index.html feed.atom all.atom stats.svg | sha256sum | cut -d' ' -f1)
@@ -143,7 +138,7 @@ jobs:
           if [ "$SOURCES" != empty ]; then
             test "$MODE" = enabled
             test -n "$QUERY"
-            public=$(gh api graphql -f query="$QUERY" --jq '[.data[] | select(.visibility == "PUBLIC") | .nameWithOwner] | sort | join(",")')
+            public=$(gh api graphql -f query="$QUERY" --jq '[.data[] | select(.visibility == "PUBLIC" and .hasIssuesEnabled == true and .isDisabled == false) | .nameWithOwner] | sort | join(",")')
             test "$public" = "$SOURCES"
           fi
           current=$(gh api "repos/$GITHUB_REPOSITORY/contents/public/pages-mode.txt?ref=main" -H "Accept: application/vnd.github.raw+json")

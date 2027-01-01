@@ -15,7 +15,7 @@ one GitHub repository in the form `owner/repository`.
 | [with-titles.txt](../public/with-titles.txt) | Request titles and labels only for the listed, selected repositories. |
 
 The current configuration includes original titles and labels from all
-47 repositories. An exclusion overrides both lists. Each entry links to
+46 repositories. An exclusion overrides both lists. Each entry links to
 its source. The [filter](../privacy.py) drops the entire entry from the
 page and both feeds if a title or label looks like contact information.
 It can miss personal data and can also flag technical terms.
@@ -210,28 +210,48 @@ A timeout or HTTP 5xx normally retries the same page once after ten
 seconds. For throttling, including 429, the importer waits only for a
 usable [GitHub retry time](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api#exceeding-the-rate-limit)
 within the remaining budget. A changing count still permits one restart
-of that repository. Failed exports never publish partial results.
+of that repository.
+
+A renamed, inaccessible, private or disabled repository, a disabled issue
+tracker or incomplete pagination removes that source from this edition.
+The exporter discards all of its rows, including pages already fetched.
+Other verified repositories refresh normally. The Actions summary reports
+the number omitted. Check the upstream project before changing a list.
+Every refresh retries the approved names, so recovered sources return
+automatically. A replacement project requires a fresh review.
+
+The explorer, statistics and both feeds use the same verified selection.
+The edition marker records coverage against the approved lists after
+exclusions. Upload validation and the deployment guard use that selection,
+including verified trackers with no visible entries. A change to a project's
+visibility, name or tracker availability before deployment blocks the upload
+to Pages. Check what is still hosted and start a fresh run on current main.
 
 | What the run reports | What to check |
 | --- | --- |
+| Reduced coverage | Check the counts in the run summary. Affected sources are absent from this edition. Check the next refresh for recovery. |
 | Verified hosted edition retained | No upload or deployment. The original timestamp and all four files stay in place without an age limit. Retry the workflow after the outage. |
 | Publishing an empty edition | The export could not confirm a safe snapshot. Verify that the page and both feeds are empty and counts are unavailable. Fix the source, quota or policy problem and run a fresh build. |
 | Approval check or hosted verification failed | Assume the previous edition may still be visible. Check all four URLs. If removal is urgent, unpublish in **Settings → Pages** while fixing the problem. |
 
-Only the workflow opts into retention with `--keep-verified` (requires
-`curl`). After repeated timeouts or server errors it checks the actual
+The workflow opts into retention with `--keep-verified` (requires
+`curl`). If all sources fail with temporary timeouts or server errors
+after retries, it checks the actual
 HTTPS files. A checksum in successful HTML binds the site, both feeds,
 the statistics graphic, the effective source lists, review identifier and screening code.
 Neither the excluded names nor a digest of those names are published.
-A fresh query must confirm every selected repository is still public
-under the same name. The check detects mixed editions and changed policy.
-It assumes a trusted Pages origin. Three-file builds, withdrawal, unresolved
-quota, missing sources and the hard time limit cannot use this path.
+A fresh query must confirm every repository verified in that edition is
+still public under the same name with an active tracker. The check detects
+mixed editions, changed coverage and changed policy.
+It assumes a trusted Pages origin. Editions without the coverage marker,
+withdrawal, invalid review, unresolved quota, authentication failures,
+hard source failures with no verified sources and the time limit cannot
+use this path. Zero verified sources never counts as a successful refresh.
 
 Both failure paths report a failed run. Before upload, the workflow
 checks that the graphic matches the explorer summary and withdrawal mode.
 Before deployment, it checks the build attempt, the current mode and
-the latest `main` revision again. It also checks the selected sources for
+the latest `main` revision again. It also checks the verified sources for
 a normal build. After deployment, the hosted copies of all four files must
 match the digest of the packaged files.
 
