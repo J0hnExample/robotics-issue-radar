@@ -83,8 +83,9 @@ class HostedTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.folder = Path(temp.name)
         self.policy = (["org/one", "org/two"], {"org/one", "org/two"}, set(), "review")
-        self.visibility = {"r0": dict(nameWithOwner="org/one", visibility="PUBLIC"),
-                           "r1": dict(nameWithOwner="org/two", visibility="PUBLIC")}
+        self.visibility = {f"r{i}": dict(nameWithOwner=name, visibility="PUBLIC",
+                                         hasIssuesEnabled=True, isDisabled=False)
+                           for i, name in enumerate(self.policy[0])}
         with patch("pages.datetime") as clock:
             clock.now.return_value = datetime(2019, 1, 1, tzinfo=timezone.utc)
             self.hosted = self.build(self.policy)
@@ -103,19 +104,21 @@ class HostedTest(unittest.TestCase):
         with (patch("sys.argv", args), patch("pages.policy", return_value=policy),
               patch("inventory.time.sleep"), redirect_stderr(errors),
               patch("inventory.subprocess.check_output") as run):
-            run.side_effect = [http(502), http(502),
+            attempts = 2 * len(policy[0])
+            run.side_effect = [*(http(502) for _ in range(attempts)),
                                *(hosted[name] + b"200" for name in ("index.html", "all.atom", "feed.atom", "stats.svg")),
                                http(200, data=visibility)]
             if result == 75:
                 self.assertEqual(pages.main(), 75)
                 self.assertIn("Keeping", errors.getvalue())
-                self.assertEqual(run.call_count, 7)
+                self.assertEqual(run.call_count, attempts + 5)
                 calls = run.call_args_list
-                self.assertEqual([c.args[0][-1] for c in calls[2:6]],
+                self.assertEqual([c.args[0][-1] for c in calls[attempts:-1]],
                                  [HOME + name for name in ("index.html", "all.atom", "feed.atom", "stats.svg")])
                 query = json.loads(calls[-1].kwargs["input"])["query"]
-                self.assertEqual(query.count("nameWithOwner visibility"), 2)
-                self.assertNotIn("issues", query)
+                self.assertEqual(query.count("nameWithOwner visibility"), len(visibility))
+                self.assertIn("hasIssuesEnabled isDisabled", query)
+                self.assertNotIn("issues(", query)
             else:
                 with self.assertRaises(Gap):
                     pages.main()
@@ -129,6 +132,21 @@ class HostedTest(unittest.TestCase):
         self.assertEqual(original, self.hosted)
         self.assertTrue(parse(original)[0]["updated"].startswith("2019-01-01"))
         self.assertIn(b"Updated 2019-01-01 00:00:00 UTC", original["stats.svg"])
+
+    def test_only_a_previously_complete_subset_can_remain_during_an_outage(self):
+        def partial(*args, **kwargs):
+            return dict(repository=None) if kwargs["name"] == "one" else response(*args, **kwargs)
+
+        with (patch("pages.policy", return_value=self.policy), redirect_stderr(StringIO()),
+              patch("listing.graphql", side_effect=partial)):
+            files, stats = pages.build(PROJECT)
+        self.assertEqual((stats["sources"], stats["omitted"]), (1, 1))
+        self.assertTrue(all(b"org/one" not in body for body in files.values()))
+        visible = self.visibility["r1"]
+        self.refresh(self.policy, files, {"r0": visible})
+        for change in (dict(hasIssuesEnabled=False), dict(isDisabled=True),
+                       dict(visibility="PRIVATE"), dict(nameWithOwner="org/moved")):
+            self.refresh(self.policy, files, {"r0": dict(visible, **change)}, result=1)
 
     def test_push_and_next_cron_verify_what_was_served(self):
         blocked = (["org/two"], {"org/two"}, {"org/one"}, "review")

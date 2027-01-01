@@ -11,7 +11,8 @@ def page(numbers, total, cursor=None):
                   url=f"https://github.com/demo/a/issues/{n}", createdAt="2026-01-01T10:00:00Z",
                   updatedAt="2026-01-02T10:00:00Z", closedAt=None,
                   labels=dict(totalCount=1, nodes=[dict(name="bug")])) for n in numbers]
-    return dict(repository=dict(nameWithOwner="demo/a", visibility="PUBLIC", all=dict(totalCount=total),
+    return dict(repository=dict(nameWithOwner="demo/a", visibility="PUBLIC", hasIssuesEnabled=True,
+                                isDisabled=False, all=dict(totalCount=total),
                                 issues=dict(totalCount=total, nodes=nodes,
                                             pageInfo=dict(hasNextPage=cursor is not None, endCursor=cursor))))
 

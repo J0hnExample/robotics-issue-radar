@@ -7,19 +7,24 @@ import subprocess
 from inventory import Gap, graphql, public_env, remaining
 
 
-MARKER = b"\n<!-- radar-edition-v3 "
+MARKER = b"\n<!-- radar-edition-v4 "
 ASSETS = ("all.atom", "feed.atom", "stats.svg")
 
 
-def stamp(home, policy, files):
-    """Bind all four files to the same project, source choices and screening."""
+def stamp(home, policy, files, verified):
+    """Bind coverage to this policy and edition, including verified empty sources."""
     selected, titles, _, revision = policy
-    digest = sha256(json.dumps([home, selected, sorted(titles), revision]).encode())
-    for module in ("privacy.py", "atom_feed.py", "pages.py"):
+    covered = set(verified)
+    if not covered or not covered.issubset(selected):
+        raise Gap("No valid source coverage")
+    # Positions refer only to the approved lists after private exclusions.
+    mask = "".join("1" if name in covered else "0" for name in selected)
+    digest = sha256(json.dumps([home, selected, sorted(titles), revision, mask]).encode())
+    for module in ("privacy.py", "atom_feed.py", "pages.py", "listing.py", "retention.py"):
         digest.update(sha256(Path(__file__).with_name(module).read_bytes()).digest())
     for name in ("index.html", *ASSETS):
         digest.update(sha256(files[name]).digest())
-    return MARKER + digest.hexdigest().encode() + b" -->\n"
+    return MARKER + mask.encode() + b" " + digest.hexdigest().encode() + b" -->\n"
 
 
 def download(url, deadline):
@@ -42,7 +47,7 @@ def visibility_query(selected):
     for i, repo in enumerate(selected):
         owner, name = repo.split("/")
         fields.append(f'r{i}:repository(owner:{json.dumps(owner)},name:{json.dumps(name)})'
-                      '{nameWithOwner visibility}')
+                      '{nameWithOwner visibility hasIssuesEnabled isDisabled}')
     return "query { " + " ".join(fields) + " }" if fields else ""
 
 
@@ -50,13 +55,24 @@ def still_public(selected, deadline):
     if not selected:
         return False
     data = graphql(visibility_query(selected), deadline=deadline)
-    return data == {f"r{i}": {"nameWithOwner": repo, "visibility": "PUBLIC"}
+    return data == {f"r{i}": {"nameWithOwner": repo, "visibility": "PUBLIC",
+                             "hasIssuesEnabled": True, "isDisabled": False}
                     for i, repo in enumerate(selected)}
 
 
-def matches_edition(home, policy, files):
+def verified_sources(home, policy, files):
+    """Recover the exact nonempty selection only from a complete, matching package."""
     page, marker, value = files["index.html"].rpartition(MARKER)
-    return bool(marker) and marker + value == stamp(home, policy, {**files, "index.html": page})
+    mask = value.partition(b" ")[0]
+    if not marker or len(mask) != len(policy[0]) or b"1" not in mask or mask.strip(b"01"):
+        return []
+    selected = [name for name, flag in zip(policy[0], mask) if flag == ord("1")]
+    expected = stamp(home, policy, {**files, "index.html": page}, selected)
+    return selected if marker + value == expected else []
+
+
+def matches_edition(home, policy, files):
+    return bool(verified_sources(home, policy, files))
 
 
 def matches_hosted(home, policy, deadline):
@@ -66,4 +82,5 @@ def matches_hosted(home, policy, deadline):
     files = {"index.html": html}
     for name in ASSETS:
         files[name] = download(home + name, deadline)
-    return matches_edition(home, policy, files) and still_public(policy[0], deadline)
+    selected = verified_sources(home, policy, files)
+    return bool(selected) and still_public(selected, deadline)

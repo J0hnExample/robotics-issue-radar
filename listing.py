@@ -5,7 +5,7 @@ from inventory import Gap, graphql
 
 QUERY = """query($owner:String!, $name:String!, $after:String, $text:Boolean! = true) {
   repository(owner:$owner, name:$name) {
-    nameWithOwner visibility
+    nameWithOwner visibility hasIssuesEnabled isDisabled
     all:issues {totalCount}
     issues(first:100, after:$after, orderBy:{field:CREATED_AT,direction:ASC}) {
       totalCount pageInfo {hasNextPage endCursor}
@@ -38,10 +38,14 @@ def issue(repo, node):
 
 
 def fetch(repo, *, text=True, deadline=None):
-    try:
-        return read_pages(repo, text=text, deadline=deadline)
-    except InventoryChanged:
-        return read_pages(repo, text=text, deadline=deadline)
+    for attempt in range(2):
+        try:
+            return read_pages(repo, text=text, deadline=deadline)
+        except InventoryChanged:
+            if attempt:
+                raise
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise Gap("Invalid source response") from exc
 
 
 def read_pages(repo, *, text=True, deadline=None):
@@ -53,6 +57,8 @@ def read_pages(repo, *, text=True, deadline=None):
                        deadline=deadline)["repository"]
         if not view or view["visibility"] != "PUBLIC" or view["nameWithOwner"] != repo:
             raise Gap("No canonical public repository")
+        if view.get("hasIssuesEnabled") is not True or view.get("isDisabled") is not False:
+            raise Gap("Issue tracker unavailable")
         page = view["issues"]
         current = (view["all"]["totalCount"], page["totalCount"])
         if counts is not None and counts != current:

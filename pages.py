@@ -9,10 +9,10 @@ import sys
 import time
 from uuid import NAMESPACE_URL, uuid5
 
-from inventory import EXPORT_SECONDS, Gap, Retryable, remaining, sources, validate_sources
+from inventory import EXPORT_SECONDS, Gap, GlobalFailure, Retryable, remaining, sources, validate_sources
 from listing import fetch
 from preview import FILES, render_files, stats_svg
-from retention import matches_edition, matches_hosted, stamp
+from retention import matches_hosted, stamp, verified_sources
 
 POLICY = Path(__file__).resolve().parent / "public"
 FIELDS = "repo number id title url updated state labels created closed".split()
@@ -65,19 +65,41 @@ def site(repo):
 
 
 def build(repo, *, withdraw=False, folder=POLICY, deadline=None):
-    home, project = site(repo)
-    contact = project + "/security/advisories/new" if repo == PRIVATE_REPORT_PROJECT else None
+    home, _ = site(repo)
     if deadline is None:
         deadline = time.monotonic() + EXPORT_SECONDS
-    selected, titles, excluded, revision = ([], set(), set(), None) if withdraw else policy(folder)
-    rows, seen = [], set()
+    choices = ([], set(), set(), None) if withdraw else policy(folder)
+    selected, titles, excluded, _ = choices
+    files, stats, verified = render_selection(repo, selected, titles, excluded,
+                                              withdraw=withdraw, deadline=deadline)
+    if not withdraw:
+        if policy(folder) != choices:
+            raise Gap("Source policy changed during the build")
+        files["index.html"] += stamp(home, choices, files, verified)
+        remaining(deadline)
+    return files, stats
+
+
+def render_selection(repo, selected, titles, excluded, *, withdraw=False, deadline):
+    """Render an already screened selection. Only build() may stamp it for upload."""
+    home, project = site(repo)
+    contact = project + "/security/advisories/new" if repo == PRIVATE_REPORT_PROJECT else None
+    rows, seen, verified = [], set(), []
+    failure = None
     for name in selected:
+        remaining(deadline)
         try:
+            # fetch returns only once every page and the final counts agree.
             issues = fetch(name, text=name in titles, deadline=deadline)
-        except Retryable as exc:
-            raise Retryable(f"{name}: {exc}") from exc
+        except GlobalFailure as exc:
+            raise GlobalFailure(f"{name}: {exc}") from exc
         except Gap as exc:
-            raise Gap(f"{name}: {exc}") from exc
+            # A global outage can retain a validated edition only if all
+            # sources failed transiently. A single hard failure forbids it.
+            if failure is None or isinstance(failure, Retryable):
+                kind = Retryable if isinstance(exc, Retryable) else Gap
+                failure = kind(f"{name}: {exc}")
+            continue
         for item in issues.values():
             row = dict(zip(FIELDS, item, strict=True))
             if row["repo"] != name or row["id"] in seen:
@@ -86,23 +108,37 @@ def build(repo, *, withdraw=False, folder=POLICY, deadline=None):
             if name not in titles:
                 row.update(title=f"{name} #{row['number']}", labels="[]")
             rows.append(row)
+        verified.append(name)
         print(f"{name}: {len(issues)} issues", file=sys.stderr, flush=True)
+
+    if not withdraw and not verified:
+        raise failure or Gap("No approved source available")
 
     # Break ties by repository and issue number, independently of API order.
     rows.sort(key=lambda r: (r["repo"], r["number"]))
     rows.sort(key=lambda r: r["updated"], reverse=True)
     updated = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with_titles = titles.intersection(verified)
     files, stats = render_files(rows, updated, uuid5(NAMESPACE_URL, home + "all.atom"),
                                 uuid5(NAMESPACE_URL, home + "feed.atom"), excluded,
                                 home=home, project=project, contact=contact,
-                                links_only=not titles, withdrawn=withdraw)
-    if not withdraw:
-        choices = (selected, titles, excluded, revision)
-        if policy(folder) != choices:
-            raise Gap("Source policy changed during the build")
-        files["index.html"] += stamp(home, choices, files)
-        remaining(deadline)
-    return files, dict(stats, withdrawn=withdraw, sources=len(selected), with_titles=len(titles))
+                                links_only=not with_titles, withdrawn=withdraw)
+    stats.update(withdrawn=withdraw, sources=len(verified), omitted=len(selected) - len(verified),
+                 with_titles=len(with_titles))
+    return files, stats, verified
+
+
+def report_coverage(stats):
+    """Keep transient omissions separate from the protected source review."""
+    if not stats["omitted"]:
+        return
+    total = stats["sources"] + stats["omitted"]
+    message = (f"Reduced coverage: {stats['sources']} of {total} sources verified. "
+               f"{stats['omitted']} omitted. The next refresh will retry them.")
+    print("::warning::" + message, file=sys.stderr)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+            print(message, file=summary)
 
 
 def check_upload(folder, *, withdrawn, repo):
@@ -110,9 +146,11 @@ def check_upload(folder, *, withdrawn, repo):
     if ({p.name for p in folder.iterdir()} != FILES or
             any((folder / name).is_symlink() or not (folder / name).is_file() for name in FILES)):
         raise Gap("Expected only the explorer, both feeds and stats.svg")
+    verified = []
     if not withdrawn:
         files = {name: (folder / name).read_bytes() for name in FILES}
-        if not matches_edition(site(repo)[0], policy(POLICY), files):
+        verified = verified_sources(site(repo)[0], policy(POLICY), files)
+        if not verified:
             raise Gap("Edition does not match the current project or source review")
     # Parse only the startup summary when checking the graphic.
     with (folder / "index.html").open(encoding="utf-8") as page:
@@ -122,9 +160,10 @@ def check_upload(folder, *, withdrawn, repo):
                 start = json.loads(payload.partition("</script>")[0])
                 expected = stats_svg(start, start["updated"], withdrawn=withdrawn)
                 if (start["demo"] or start.get("reviewForms") or (withdrawn and start["total"]) or
+                        not set(start["repos"]).issubset(verified) or
                         (folder / "stats.svg").read_bytes() != expected):
                     raise Gap("Unexpected edition or mismatched stats.svg")
-                return
+                return verified
     raise Gap("Missing explorer summary")
 
 
@@ -152,6 +191,7 @@ def main():
     for name, body in files.items():
         with (output / name).open("xb") as handle:
             handle.write(body)
+    report_coverage(stats)
     print(json.dumps(stats))
 
 
